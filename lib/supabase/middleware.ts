@@ -6,13 +6,14 @@ export async function updateSession(request: NextRequest) {
     request,
   });
 
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const rawUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
-  // Ortam değişkenleri henüz girilmemişse yönlendirme döngüsüne girmeden devam et
-  if (!supabaseUrl || !supabaseAnonKey || supabaseUrl.includes('placeholder')) {
+  if (!rawUrl || !supabaseAnonKey || rawUrl.includes('placeholder')) {
     return supabaseResponse;
   }
+
+  const supabaseUrl = rawUrl.replace(/\/rest\/v1\/?$/, '').replace(/\/$/, '');
 
   const supabase = createServerClient(supabaseUrl, supabaseAnonKey, {
     cookies: {
@@ -45,14 +46,12 @@ export async function updateSession(request: NextRequest) {
     request.nextUrl.pathname.startsWith('/share/link') ||
     request.nextUrl.pathname.startsWith('/api/share/public');
 
-  // Kullanıcı giriş yapmamışsa ve korumalı bir sayfaya erişiyorsa /login'e yönlendir
   if (!user && !isAuthPage && !isPublicPage) {
     const url = request.nextUrl.clone();
     url.pathname = '/login';
     return NextResponse.redirect(url);
   }
 
-  // Kullanıcı zaten giriş yapmışsa ve /login veya /register'a gidiyorsa /drive'a yönlendir
   if (user && isAuthPage) {
     const url = request.nextUrl.clone();
     url.pathname = '/drive';
